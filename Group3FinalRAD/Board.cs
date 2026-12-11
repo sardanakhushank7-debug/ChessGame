@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -488,49 +488,7 @@ namespace Group3FinalRAD
 
             return moves;
         }
-        // Reset draw tracking for a new game.
-        private void ResetDrawTracking()
-        {
-            halfmoveClock = 0;
-            positionCounts.Clear();
 
-            RecordCurrentPosition();
-        }
-
-        // Count the current board position.
-        private void RecordCurrentPosition()
-        {
-            string key = board.GetPositionKey();
-
-            if (!positionCounts.ContainsKey(key))
-                positionCounts[key] = 0;
-
-            positionCounts[key]++;
-        }
-
-        // Update the 50-move counter before executing a move.
-        private void TrackDrawMove(Move move)
-        {
-            Piece movingPiece = board.Squares[move.FromRow, move.FromCol];
-            Piece target = board.Squares[move.ToRow, move.ToCol];
-
-            bool enPassantCapture =
-                movingPiece.Type == PieceType.Pawn &&
-                move.FromCol != move.ToCol &&
-                move.ToRow == board.EnPassantTargetRow &&
-                move.ToCol == board.EnPassantTargetCol;
-
-            if (movingPiece.Type == PieceType.Pawn ||
-                target != null ||
-                enPassantCapture)
-            {
-                halfmoveClock = 0;
-            }
-            else
-            {
-                halfmoveClock++;
-            }
-        }
         private void AddPawnMoves(List<Move> moves, int row, int col)
         {
             Piece pawn = Squares[row, col];
