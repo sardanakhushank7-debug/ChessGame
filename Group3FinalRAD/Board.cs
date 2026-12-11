@@ -10,6 +10,14 @@ namespace Group3FinalRAD
     public class Board
     {
 
+        // Tracks the number of half-moves without
+        // a pawn movement or a capture.
+        private int halfmoveClock = 0;
+
+        // Stores how many times each board position
+        // has appeared during the game.
+        private Dictionary<string, int> positionCounts =
+            new Dictionary<string, int>();
         // Track whether each king and rook has moved.
         public bool WhiteKingMoved { get; set; }
         public bool BlackKingMoved { get; set; }
@@ -59,6 +67,7 @@ namespace Group3FinalRAD
                 Squares[6, c] = new Piece(PieceType.Pawn, PieceColor.White);
                 Squares[7, c] = new Piece(backRank[c], PieceColor.White);
             }
+            ResetDrawTracking();
         }
 
         public Board Clone()
@@ -77,6 +86,10 @@ namespace Group3FinalRAD
                 for (int c = 0; c < 8; c++)
                     if (Squares[r, c] != null)
                         copy.Squares[r, c] = new Piece(Squares[r, c].Type, Squares[r, c].Color);
+            copy.halfmoveClock = halfmoveClock;
+
+            copy.positionCounts =
+                new Dictionary<string, int>(positionCounts);
             return copy;
         }
 
@@ -87,6 +100,7 @@ namespace Group3FinalRAD
         public void MakeMove(Move move)
         {
             Piece piece = Squares[move.FromRow, move.FromCol];
+            TrackDrawMove(move);
 
             // Check whether this move captures en passant.
             bool enPassantCapture =
@@ -167,6 +181,8 @@ namespace Group3FinalRAD
             Turn = Turn == PieceColor.White
                 ? PieceColor.Black
                 : PieceColor.White;
+
+            RecordCurrentPosition();
         }
 
         // Legal moves for the piece on (row, col), regardless of turn
@@ -327,6 +343,19 @@ namespace Group3FinalRAD
                         return true;
             return false;
         }
+
+        public bool IsThreefoldRepetition()
+        {
+            string key = GetPositionKey();
+
+            return positionCounts.ContainsKey(key) &&
+                   positionCounts[key] >= 3;
+        }
+
+        public bool IsFiftyMoveRule()
+        {
+            return halfmoveClock >= 100;
+        }
         // Checks whether the current player has won or the game is a draw.
         public string GetGameStatus()
         {
@@ -334,17 +363,38 @@ namespace Group3FinalRAD
             bool hasMoves = HasAnyLegalMoves(Turn);
 
             if (!hasMoves && inCheck)
+            {
                 return Turn == PieceColor.White
                     ? "Checkmate! Black wins!"
                     : "Checkmate! White wins!";
+            }
 
             if (!hasMoves && !inCheck)
+            {
                 return "Draw! Stalemate!";
+            }
+
+            if (IsInsufficientMaterial())
+            {
+                return "Draw! Insufficient material!";
+            }
+
+            if (IsThreefoldRepetition())
+            {
+                return "Draw available! Threefold repetition!";
+            }
+
+            if (IsFiftyMoveRule())
+            {
+                return "Draw available! 50-move rule!";
+            }
 
             if (inCheck)
+            {
                 return Turn == PieceColor.White
                     ? "White is in check!"
                     : "Black is in check!";
+            }
 
             return Turn == PieceColor.White
                 ? "White to move"
@@ -500,7 +550,7 @@ namespace Group3FinalRAD
         // Count the current board position.
         private void RecordCurrentPosition()
         {
-            string key = board.GetPositionKey();
+            string key = GetPositionKey();
 
             if (!positionCounts.ContainsKey(key))
                 positionCounts[key] = 0;
@@ -511,14 +561,14 @@ namespace Group3FinalRAD
         // Update the 50-move counter before executing a move.
         private void TrackDrawMove(Move move)
         {
-            Piece movingPiece = board.Squares[move.FromRow, move.FromCol];
-            Piece target = board.Squares[move.ToRow, move.ToCol];
+            Piece movingPiece = Squares[move.FromRow, move.FromCol];
+            Piece target = Squares[move.ToRow, move.ToCol];
 
             bool enPassantCapture =
                 movingPiece.Type == PieceType.Pawn &&
                 move.FromCol != move.ToCol &&
-                move.ToRow == board.EnPassantTargetRow &&
-                move.ToCol == board.EnPassantTargetCol;
+                move.ToRow == EnPassantTargetRow &&
+                move.ToCol == EnPassantTargetCol;
 
             if (movingPiece.Type == PieceType.Pawn ||
                 target != null ||
